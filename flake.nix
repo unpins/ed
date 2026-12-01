@@ -8,15 +8,17 @@
 
   inputs.unpins-lib.url = "github:unpins/nix-lib";
 
-  # GNU ed, the POSIX line editor. Single binary. Upstream also installs `red`
-  # (restricted ed) as a /bin/sh wrapper script — drop it (single-binary
-  # policy, same as gzip's z* scripts). Native from pkgsStatic.ed.
+  # GNU ed, the POSIX line editor. Upstream installs `red` as a /bin/sh
+  # wrapper around `ed --restricted`; we drop the script and ship `red` as an
+  # alias instead, with a patch that turns restricted mode on when invoked as
+  # `red`. Native from pkgsStatic.ed.
   outputs = { self, unpins-lib }:
     let
       lib = unpins-lib.lib;
-      dropRed = drv: drv.overrideAttrs (o: {
+      withRed = drv: drv.overrideAttrs (o: {
+        patches = (o.patches or [ ]) ++ [ ./red-argv0.patch ];
         postInstall = (o.postInstall or "") + ''
-          rm -f "$out/bin/red" "$out/share/man/man1/red.1"*
+          rm -f "$out/bin/red"
         '';
       });
     in
@@ -29,10 +31,10 @@
       # One program; the .exe is cosmo and doesn't go through the engine.
       engine = "unpin-llvm";
       multicall = {
-        programs = [{ name = "ed"; }];
+        programs = [{ name = "ed"; aliases = [ "red" ]; }];
       };
 
-      build = pkgs: dropRed pkgs.pkgsStatic.ed;
-      windowsBuild = import ./cosmo.nix { inherit lib dropRed; };
+      build = pkgs: withRed pkgs.pkgsStatic.ed;
+      windowsBuild = import ./cosmo.nix { inherit lib withRed; };
     };
 }

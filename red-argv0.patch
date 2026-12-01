@@ -1,0 +1,16 @@
+--- a/main.c
++++ b/main.c
+@@ -242,6 +242,13 @@
+ 
+   Arg_parser parser;
+   if( argc > 0 ) invocation_name = argv[0];
++  {				/* invoked as `red': restricted, like upstream's red script */
++  const char * b = invocation_name, * p;
++  for( p = b; *p; ++p ) if( *p == '/' || *p == '\\' ) b = p + 1;
++  if( strncmp( b, "red", 3 ) == 0 &&
++      ( !b[3] || strcmp( b + 3, ".exe" ) == 0 || strcmp( b + 3, ".EXE" ) == 0 ) )
++    restricted_ = true;
++  }
+ 
+   if( !ap_init( &parser, argc, argv, options, 0 ) )
+     { show_error( "Memory exhausted.", 0, false ); return 1; }

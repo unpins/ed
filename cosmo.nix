@@ -4,9 +4,9 @@
 # shell-out); in the cross that resolves to a cosmo `bash` that fails to
 # build. ed doesn't need a target shell to compile, and on Windows the
 # `!cmd` shell-out goes through cosmo's system() anyway — drop it.
-{ lib, dropRed }:
+{ lib, withRed }:
 pkgs:
-dropRed ((lib.cosmoStaticCross pkgs).ed.overrideAttrs (o: {
+withRed ((lib.cosmoStaticCross pkgs).ed.overrideAttrs (o: {
   buildInputs = pkgs.lib.filter
     (d: !(pkgs.lib.hasInfix "bash" (d.name or ""))) (o.buildInputs or [ ]);
 }))
